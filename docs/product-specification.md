@@ -26,4 +26,4 @@ Help an analyst decide how to fill gaps in one numeric column of a pandas DataFr
 
 A worked notebook must take one dataset from validation to a recommendation. A reader can identify the preferred method for their objective, quantify its gain over the median, and tell whether the conclusion holds across scenarios. A second example must demonstrate a tie, an unstable ranking, or insufficient data. Rerunning either example with the same settings must reproduce its scores.
 
-The [development roadmap](ROADMAP.md) records the design decisions, milestone order, and checks for the first release.
+The [development roadmap](../ROADMAP.md) records the design decisions, milestone order, and checks for the first release.

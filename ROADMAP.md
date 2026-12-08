@@ -1,10 +1,10 @@
 # roobin development roadmap
 
-The [product specification](<Imputation Method Selector - Product Specification.md>) defines the goal and release requirements. The milestones below describe how to reach them. The project currently has an input validator and five runnable examples. The comparison workflow is the next piece to build.
+The [product specification](docs/product-specification.md) defines the goal and release requirements. The milestones below describe how to reach them. The project currently has an input validator and five regression tests. The comparison workflow is the next piece to build.
 
 ## 1. Compare three methods on the same rows
 
-Start with one numeric target and optional numeric predictors. Report how many target values are observed and missing. Turn the existing validation examples into assertions. When predictors are absent or unusable, report which methods can run and why.
+Start with one numeric target and optional numeric predictors. Report how many target values are observed and missing. When predictors are absent or unusable, report which methods can run and why.
 
 For each trial, hide a seeded sample of observed target values. Fit the median baseline, linear regression, and k-nearest neighbors (KNN) on rows whose targets remain visible. Fill gaps in numeric predictors using training-row medians and standardize the predictors for KNN using training-row statistics. If tuning is enabled, perform it within those training rows. Keep the original data intact.
 

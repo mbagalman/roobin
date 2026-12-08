@@ -1,7 +1,7 @@
 import pandas as pd
 import numpy as np  # Whoops! Forgot the lifeblood of data science.
 from typing import List
-from validation_checks import (
+from .validation_checks import (
     check_data_types,
     check_constant_values,
     check_sample_size,
