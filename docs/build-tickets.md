@@ -1,6 +1,6 @@
 # roobin build tickets
 
-R01 through R04 are complete. R05 and R06 are ready. The comparison is a fresh implementation alongside the June 2025 validator. The [product specification](product-specification.md) defines the release requirements and the [roadmap](../ROADMAP.md) explains the statistical choices.
+R01 through R08 are complete. The [product specification](product-specification.md) defines the release requirements and the [roadmap](../ROADMAP.md) explains the statistical choices.
 
 ## Milestone 1 · Compare methods on the same rows
 
@@ -34,7 +34,7 @@ The multi-method trial result records status and holdout coverage per method. Ea
 
 ### R05 · Concentrate simulated gaps in an analyst-selected group
 
-**Depends on R04.** Allow the analyst to define a group using an observed, non-target column, including a categorical column outside the model predictors. Draw more heavily from that group while matching the total hidden count in the corresponding random trial.
+**Complete.** `roobin.run_group_stress_trials` compares uniform holdouts with matched-size holdouts that enrich an analyst-selected group. The group can use a categorical column outside the model predictors. Each trial records counts inside and outside the group.
 
 **Done when** a seeded example demonstrates the intended group share and matched totals. Record the group definition and requested and realized counts. Treat missing grouping values as outside the selected group. Count eligible observed targets separately inside and outside. If either side cannot supply its requested count without replacement, skip the stress scenario, report which side fell short, and retain the random results. Test both shortages and a missing grouping value.
 
@@ -42,7 +42,7 @@ The multi-method trial result records status and holdout coverage per method. Ea
 
 ### R06 · Summarize paired gains and distributional distortion
 
-Record Wasserstein distance when scoring each completed method so the summary can be reproduced from the trial report alone. Use `None` for unavailable summary statistics to preserve direct comparison of replayed reports.
+**Complete.** `roobin.summarize_trials` computes scenario-level summaries directly from the trial report. Each completed method records its Wasserstein distance. Unavailable summary statistics use `None`.
 
 **Depends on R04.** Summarize each candidate separately by scenario over completed pairs. Return median paired gain, the 25th and 75th percentiles as a pair `(q25, q75)` using linear interpolation, win fraction, and completed versus attempted counts. With an analyst-supplied threshold in target units, report the fraction of completed pairs exceeding it. Compute Wasserstein distance on held-out truths and estimates for every completed method-trial. For each scenario, report the median distance for each method, including the baseline, with its coverage. For each candidate also report the median of trial-level paired differences (baseline distance minus candidate distance) on shared completed trials. A positive difference favors the candidate. Display the actual target missingness rate.
 
@@ -51,6 +51,8 @@ Record Wasserstein distance when scoring each completed method so the summary ca
 ## Milestone 4 · Demonstrate the decision
 
 ### R07 · Expose one Python comparison and an analyst-readable report
+
+**Complete.** `roobin.compare` returns a plain-language report, metric rankings, scenario-level trial scores, paired summaries, dataset suitability, and replay settings. It uses R02 suitability checks. The June 2025 validator was retired.
 
 Explain method availability using the requested holdout size and actual trial coverage. For example, with six observed targets, two hidden per trial, and five neighbors requested, report that KNN skipped every trial because only four training rows remained.
 
@@ -62,6 +64,6 @@ Retire the legacy validator in R07. Route suitability reporting through R02, rem
 
 ### R08 · Deliver the worked examples
 
-**Depends on R07.** Provide a runnable notebook comparing all three methods under both scenarios. Include a second example with a tie, unstable ranking, or insufficient evidence. Link the examples and the public comparison call from the README.
+**Complete.** The [worked notebook](../examples/imputation-decisions.ipynb) compares all three methods under uniform and group-based masking, then demonstrates a three-way tie. Both examples use the public comparison API and replay from their recorded settings.
 
 **Done when** rerunning from a fresh notebook kernel with the recorded settings reproduces the scores. A reader can identify the preferred method for their objective, its typical gain in target units, and a condition that would change their confidence in that choice.

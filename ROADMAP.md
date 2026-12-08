@@ -1,6 +1,6 @@
 # roobin development roadmap
 
-The [product specification](docs/product-specification.md) defines the goal and release requirements. The median, linear regression, and KNN can run on fixed or repeated seeded holdouts with training-only preprocessing. The next milestones add group-based masking and paired score summaries.
+The [product specification](docs/product-specification.md) defines the goal and release requirements. The [worked notebook](examples/imputation-decisions.ipynb) demonstrates the comparison call under two masking assumptions and shows when the evidence supports keeping the median.
 
 The [build tickets](docs/build-tickets.md) give the implementation order and a testable completion condition for each piece.
 

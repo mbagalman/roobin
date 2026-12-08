@@ -4,6 +4,7 @@ from collections.abc import Sequence
 
 import numpy as np
 import pandas as pd
+from scipy.stats import wasserstein_distance
 from sklearn.linear_model import LinearRegression
 from sklearn.metrics import mean_absolute_error
 from sklearn.neighbors import KNeighborsRegressor
@@ -88,6 +89,7 @@ def _score(predictions, truth):
         "n_hidden": truth.size,
         "predictions": predictions.tolist(),
         "mae": float(mean_absolute_error(truth, predictions)),
+        "wasserstein_distance": float(wasserstein_distance(truth, predictions)),
     }
 
 
