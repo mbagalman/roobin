@@ -4,21 +4,40 @@ roobin compares median imputation, linear regression, and k-nearest neighbors (K
 
 The [worked notebook](examples/imputation-decisions.ipynb) uses the [public comparison call](#compare-methods-and-read-the-recommendation) for two decisions. In the first, the preferred method changes when gaps are concentrated among self-employed respondents. In the second, all three methods tie.
 
-## Development setup
+## Installation
 
-From the repository root on Windows, create a virtual environment, install the package in editable mode, and run the tests:
+Use Python 3.10 or newer. From the source directory, create and activate a virtual environment.
+
+**Windows PowerShell**
 
 ```powershell
 py -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -e ".[dev]"
-.\.venv\Scripts\python.exe -m pytest
+.\.venv\Scripts\Activate.ps1
 ```
 
-To run both examples interactively, install JupyterLab in the same environment and open the notebook from the repository root:
+**macOS or Linux**
 
-```powershell
-.\.venv\Scripts\python.exe -m pip install jupyterlab
-.\.venv\Scripts\python.exe -m jupyterlab examples/imputation-decisions.ipynb
+```sh
+python3 -m venv .venv
+source .venv/bin/activate
+```
+
+Install roobin from the local source directory with `python -m pip install .`.
+
+## Development setup
+
+For development, install an editable copy with the test dependencies in the active environment:
+
+```sh
+python -m pip install -e ".[dev]"
+python -m pytest
+```
+
+To run both examples interactively:
+
+```sh
+python -m pip install jupyterlab
+python -m jupyterlab examples/imputation-decisions.ipynb
 ```
 
 ## Compare methods and read the recommendation
@@ -123,5 +142,9 @@ Invalid targets raise `ValueError`. With fewer than two observed target values t
 
 - [Product specification](docs/product-specification.md) defines the first release.
 - [Development roadmap](ROADMAP.md) describes the milestones and acceptance checks.
-- [Package source](src/roobin/) and [tests](tests/) contain the working prototype.
+- [Package source](src/roobin/) and [tests](tests/) implement and verify the comparison workflow.
 - [Archive](Archive/) holds the two historical planning PDFs from June 2025.
+
+## License
+
+roobin is available under the [MIT License](LICENSE).

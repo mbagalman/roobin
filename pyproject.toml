@@ -1,14 +1,17 @@
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=77.0.3"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "roobin"
 version = "0.1.0.dev0"
-description = "Assess numeric columns for imputation method comparisons"
+description = "Compare numeric imputation methods on uniform and group-enriched holdouts"
+authors = [{ name = "Michael Bagalman" }]
+license = "MIT"
+license-files = ["LICENSE"]
 readme = "README.md"
 requires-python = ">=3.10"
-dependencies = ["numpy", "pandas", "scipy", "scikit-learn>=1.2"]
+dependencies = ["numpy>=1.22", "pandas", "scipy", "scikit-learn>=1.2"]
 
 [project.optional-dependencies]
 dev = ["pytest>=7"]
