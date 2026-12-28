@@ -1,3 +1,2 @@
 include ROADMAP.md
-include docs/*.md
 include examples/imputation-decisions.ipynb
