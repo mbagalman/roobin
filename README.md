@@ -7,11 +7,17 @@ roobin helps you decide, for **one numeric column**, whether a sophisticated imp
 
 It hides observed values on purpose, scores every method on the same holdouts, reports paired gains in your target’s units (plus Wasserstein distance), and can **apply** the method you choose to a copy of your data.
 
-The worked notebook (`examples/imputation-decisions.ipynb` in the source distribution) walks through masking sensitivity, a tie that favors the baseline, a group-wise baseline that makes complexity unnecessary, and a PMM vs KNN accuracy/distribution split.
+The [worked notebook](https://github.com/mbagalman/roobin/blob/v0.1.0/examples/imputation-decisions.ipynb) walks through masking sensitivity, a tie that favors the baseline, a group-wise baseline that makes complexity unnecessary, and a PMM vs KNN accuracy/distribution split.
 
 ## Installation
 
-Use Python 3.10 or newer.
+Use Python 3.10 or newer. Install the tagged version directly from GitHub with Git installed.
+
+```sh
+python -m pip install "git+https://github.com/mbagalman/roobin.git@v0.1.0"
+```
+
+Once available on PyPI, install with pip.
 
 ```sh
 python -m pip install roobin
@@ -158,9 +164,7 @@ Invalid targets raise `ValueError`. With fewer than two observed target values t
 
 ## Working from source
 
-The source distribution includes the worked notebook, tests, product specification
-(`docs/product-specification.md`) and roadmap (`ROADMAP.md`). To get the source for this release, run
-`python -m pip download --no-deps --no-binary=roobin roobin==0.1.0` and extract the archive.
+Download and extract the [0.1.0 source archive](https://github.com/mbagalman/roobin/archive/refs/tags/v0.1.0.zip) or clone the [repository](https://github.com/mbagalman/roobin). The repository includes the worked notebook, tests, [product specification](https://github.com/mbagalman/roobin/blob/main/docs/product-specification.md) and [roadmap](https://github.com/mbagalman/roobin/blob/main/ROADMAP.md).
 
 From the source directory in an active virtual environment, install an editable copy and run the tests.
 
