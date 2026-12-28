@@ -4,8 +4,14 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "roobin"
-version = "0.1.0.dev0"
+version = "0.1.0"
 description = "Compare numeric imputation methods on uniform and group-enriched holdouts"
+keywords = ["imputation", "missing data", "pandas"]
+classifiers = [
+    "Programming Language :: Python :: 3 :: Only",
+    "Topic :: Scientific/Engineering :: Information Analysis",
+    "Operating System :: OS Independent",
+]
 authors = [{ name = "Michael Bagalman" }]
 license = "MIT"
 license-files = ["LICENSE"]

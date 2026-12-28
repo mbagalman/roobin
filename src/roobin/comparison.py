@@ -10,11 +10,20 @@ from .random_trials import run_group_stress_trials, run_random_trials
 from .summary import summarize_trials
 
 
-_NAMES = {"median": "median imputation", "linear_regression": "linear regression", "knn": "KNN"}
+_NAMES = {
+    "median": "median imputation",
+    "mean": "mean imputation",
+    "constant": "constant fill",
+    "group_median": "group-wise median imputation",
+    "group_mean": "group-wise mean imputation",
+    "linear_regression": "linear regression",
+    "knn": "KNN",
+    "pmm": "predictive mean matching",
+}
 
 
 def _ranking(gains):
-    """Order by typical paired improvement over the median, grouping numeric ties."""
+    """Order by typical paired improvement over the baseline, grouping numeric ties."""
     groups = []
     for method in sorted(gains, key=gains.get, reverse=True):
         if groups and isclose(gains[method], gains[groups[-1][0]], rel_tol=1e-12, abs_tol=1e-12):
@@ -24,16 +33,17 @@ def _ranking(gains):
     return [sorted(group) for group in groups]
 
 
-def _describe_scenario(raw, summary, threshold):
+def _describe_scenario(raw, summary, threshold, baseline):
     lines = []
+    baseline_name = _NAMES[baseline]
     if raw.get("assumption"):
         lines.append(raw["assumption"])
     if raw["status"] != "completed":
         lines.append(raw["reason"])
         return lines, {}
 
-    accuracy = {"median": 0.0}
-    distribution = {"median": 0.0}
+    accuracy = {baseline: 0.0}
+    distribution = {baseline: 0.0}
     for name, candidate in summary["candidates"].items():
         method = _NAMES[name]
         completed = candidate["n_completed_pairs"]
@@ -51,10 +61,10 @@ def _describe_scenario(raw, summary, threshold):
         distance = candidate["median_paired_wasserstein_gain"]
         low, high = candidate["gain_quartiles"]
         lines.append(
-            f"{method} completed {completed}/{attempted} pairs. Its typical MAE gain over the "
-            f"median was {gain:.4g} target units (middle 50% from {low:.4g} to {high:.4g}). "
-            f"It won {candidate['win_fraction']:.1%} of pairs. Its typical Wasserstein gain was "
-            f"{distance:.4g} target units."
+            f"{method} completed {completed}/{attempted} pairs. Its typical MAE gain over "
+            f"{baseline_name} was {gain:.4g} target units (middle 50% from {low:.4g} to "
+            f"{high:.4g}). It won {candidate['win_fraction']:.1%} of pairs. Its typical "
+            f"Wasserstein gain was {distance:.4g} target units."
         )
         if threshold is not None:
             lines.append(f"{method} exceeded the {threshold:.4g}-unit MAE threshold in "
@@ -66,7 +76,10 @@ def _describe_scenario(raw, summary, threshold):
             lines.append(f"Coverage was incomplete for {method}. Its scores describe only those pairs.")
 
     if len(accuracy) == 1:
-        lines.append("Insufficient comparable evidence to recommend an alternative to the median across all trials.")
+        lines.append(
+            f"Insufficient comparable evidence to recommend an alternative to {baseline_name} "
+            "across all trials."
+        )
         return lines, {}
     rankings = {"MAE": _ranking(accuracy), "Wasserstein": _ranking(distribution)}
     for metric, groups in rankings.items():
@@ -79,9 +92,14 @@ def _describe_scenario(raw, summary, threshold):
     if threshold is None:
         lines.append("Use the gain and its spread to judge whether the added complexity is worthwhile in your target’s units.")
     elif max(accuracy.values()) <= threshold:
-        lines.append("Keep the median for point accuracy. No fully evaluated candidate’s typical gain exceeded your threshold.")
-    elif "median" in rankings["MAE"][0]:
-        lines.append("Keep the median for point accuracy. It is tied for the lead within numerical precision.")
+        lines.append(
+            f"Keep {baseline_name} for point accuracy. No fully evaluated candidate’s typical "
+            "gain exceeded your threshold."
+        )
+    elif baseline in rankings["MAE"][0]:
+        lines.append(
+            f"Keep {baseline_name} for point accuracy. It is tied for the lead within numerical precision."
+        )
     else:
         leaders = " and ".join(_NAMES[n] for n in rankings["MAE"][0])
         lines.append(f"For point accuracy, consider {leaders}. The leading typical gain exceeded your threshold.")
@@ -91,14 +109,21 @@ def _describe_scenario(raw, summary, threshold):
 def compare(
     data: pd.DataFrame, target_col: str, predictor_cols: Sequence[str] | None = None, *,
     n_hidden: int, n_trials: int, seed: int, k: int = 5, threshold: float | None = None,
+    baseline: str = "median", constant: float | None = None,
+    baseline_group_col: str | None = None, pmm_donors: int = 5,
     group_col: str | None = None, group_value=None, n_group_hidden: int | None = None,
 ) -> dict:
     """Run uniform trials and an optional matched-size group stress test.
 
-    Rankings use typical paired gains on fully covered methods. Returned settings
-    can be passed to compare again with the same data and row order.
+    Rankings use typical paired gains versus the selected simple baseline on fully
+    covered methods. Returned settings can be passed to compare again with the same
+    data and row order.
     """
-    options = dict(n_hidden=n_hidden, n_trials=n_trials, seed=seed, k=k)
+    options = dict(
+        n_hidden=n_hidden, n_trials=n_trials, seed=seed, k=k,
+        baseline=baseline, constant=constant, baseline_group_col=baseline_group_col,
+        pmm_donors=pmm_donors,
+    )
     if group_col is None:
         if group_value is not None or n_group_hidden is not None:
             raise ValueError("Specify group_col to run a group stress test.")
@@ -109,6 +134,7 @@ def compare(
                                       group_value=group_value, n_group_hidden=n_group_hidden, **options)
         scenarios = {name: run[name] for name in ("uniform_random", "group_stress")}
     summary = summarize_trials(run, threshold=threshold)
+    baseline = summary["baseline"]
     suitability = scenarios["uniform_random"]["suitability"]
     fraction = suitability["missing_fraction"]
     rate = f"{fraction:.1%} missing" if fraction is not None else "no rows to estimate a rate"
@@ -117,10 +143,29 @@ def compare(
     for predictor, detail in suitability["predictors"].items():
         if detail["reason"]:
             lines.append(f"Predictor {predictor!r} was excluded. {detail['reason']}")
-    lines.append("Positive gains mean lower error or closer agreement with the held-out distribution than median imputation.")
+    if baseline_group_col is not None:
+        lines.append(
+            f"The simple baseline is {_NAMES[baseline]} within {baseline_group_col!r}. "
+            "Groups with no training rows fall back to the overall training statistic."
+        )
+        if group_col is not None and group_col != baseline_group_col:
+            lines.append(
+                f"Group-stress masking uses {group_col!r}; baseline grouping uses "
+                f"{baseline_group_col!r}."
+            )
+        elif group_col is not None:
+            lines.append(
+                f"Group-stress masking and the baseline grouping both use {group_col!r}."
+            )
+    lines.append(
+        "Positive gains mean lower error or closer agreement with the held-out distribution "
+        f"than {_NAMES[baseline]}."
+    )
     rankings = {}
     for name, raw in scenarios.items():
-        detail, ranks = _describe_scenario(raw, summary["scenarios"][name], summary["threshold"])
+        detail, ranks = _describe_scenario(
+            raw, summary["scenarios"][name], summary["threshold"], baseline,
+        )
         lines.append("\n" + name.replace("_", " ").capitalize() + "\n" + "\n".join(detail))
         rankings[name] = ranks
     if "group_stress" in scenarios:

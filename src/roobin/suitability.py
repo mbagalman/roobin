@@ -50,17 +50,28 @@ def _inspect_predictor(data, name, target_col, missing):
 
 def assess_suitability(
     data: pd.DataFrame, target_col: str, predictor_cols: Sequence[str] | None = None,
-    *, k: int = 5,
+    *, k: int = 5, baseline: str = "median", pmm_donors: int = 5,
 ) -> dict:
     """Report potential method eligibility before excluding the actual holdout.
 
     Invalid targets raise ValueError. Valid targets with fewer than two observed
-    values return insufficient_data. Omitted predictors select the median alone.
+    values return insufficient_data. Omitted predictors select the baseline alone.
     """
+    from .trial import _CANDIDATE_METHODS, _SIMPLE_BASELINES, _validate_pmm_donors
+
     if not isinstance(data, pd.DataFrame):
         raise ValueError("Supply a pandas DataFrame.")
     if isinstance(k, (bool, np.bool_)) or not isinstance(k, (int, np.integer)) or k < 1:
         raise ValueError("k must be a positive integer.")
+    pmm_donors = _validate_pmm_donors(pmm_donors)
+    if isinstance(baseline, bool) or not isinstance(baseline, str):
+        raise ValueError("baseline must be a string method name.")
+    if baseline in _CANDIDATE_METHODS:
+        raise ValueError(f"{baseline!r} is a sophisticated candidate and cannot be used as a baseline.")
+    if baseline not in _SIMPLE_BASELINES:
+        raise ValueError(
+            f"Unknown baseline {baseline!r}. Choose one of: {', '.join(sorted(_SIMPLE_BASELINES))}."
+        )
     if predictor_cols is None:
         predictor_cols = ()
     if isinstance(predictor_cols, str):
@@ -80,16 +91,22 @@ def assess_suitability(
     knn_reason = regression_reason
     if knn_reason is None and n_observed - 1 < k:
         knn_reason = f"KNN needs {k} training rows after holding out at least one target."
+    pmm_reason = regression_reason
+    if pmm_reason is None and n_observed - 1 < 1:
+        pmm_reason = "PMM needs at least one training donor after holding out a target."
     return {
         "status": "insufficient_data" if split_reason else "ready",
         "n_observed": n_observed,
         "n_missing": n_missing,
         "missing_fraction": n_missing / len(data) if len(data) else None,
+        "baseline": baseline,
+        "pmm_donors": pmm_donors,
         "predictors": predictors,
         "eligible_predictors": eligible,
         "methods": {
-            "median": {"eligible": split_reason is None, "reason": split_reason},
+            baseline: {"eligible": split_reason is None, "reason": split_reason},
             "linear_regression": {"eligible": regression_reason is None, "reason": regression_reason},
             "knn": {"eligible": knn_reason is None, "reason": knn_reason},
+            "pmm": {"eligible": pmm_reason is None, "reason": pmm_reason},
         },
     }

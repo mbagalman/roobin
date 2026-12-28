@@ -1,37 +1,91 @@
 # roobin development roadmap
 
-The [product specification](docs/product-specification.md) defines the goal and release requirements. The [worked notebook](examples/imputation-decisions.ipynb) demonstrates the comparison call under two masking assumptions and shows when the evidence supports keeping the median.
+## Product question
 
-The [build tickets](docs/build-tickets.md) give the implementation order and a testable completion condition for each piece.
+Help a business data scientist decide, for **one numeric field at a time**:
 
-## 1. Compare three methods on the same rows
+> Given my **simple** imputation approach, is a **more complicated** method worth the extra effort?
 
-Start with one numeric target and optional numeric predictors. Report how many target values are observed and missing. When predictors are absent or unusable, report which methods can run and why.
+Conclusions apply to simulated holdouts of observed values. Existing gaps remain unknown. The [product specification](docs/product-specification.md) defines the current product question and shipped scope; this roadmap tracks milestones.
 
-For each trial, hide a seeded sample of observed target values. Fit the median baseline, linear regression, and k-nearest neighbors (KNN) on rows whose targets remain visible. Fill gaps in numeric predictors using training-row medians and standardize the predictors for KNN using training-row statistics. Use a fixed, configurable neighbor count (default 5) throughout the run. Keep the original data intact.
+**Roles stay asymmetric.** Simple methods are baselines. Sophisticated methods are candidates scored as paired gains against the chosen baseline. Do not turn the tool into an all-vs-all method zoo.
 
-**Milestone check.** On a small dataset with gaps in both the target and the predictors, verify that all three methods score exactly the same hidden rows. Check the baseline predictions against a hand-calculated training median. If a method cannot predict every held-out value, record the reason and coverage, and exclude that incomplete result from the trial comparison.
+| Role | Purpose | Near-term set |
+|------|---------|----------------|
+| **Baseline (simple)** | Low-effort or current practice | median (default), mean, constant; then group-wise median/mean |
+| **Candidate (sophisticated)** | Higher implementation or explanation cost | linear regression, KNN; then predictive mean matching (PMM) |
 
-## 2. Test sensitivity to where gaps occur
+## Initial comparison workflow · complete
 
-Compare uniform random masking with an optional stress test. The analyst defines a group using a non-target column, which may be separate from the model predictors, to identify rows where missing values seem plausible, such as self-employed respondents in an income survey. Sample observed target values more frequently within that group. Match the total number hidden in the random and stress scenarios. Record the group definition, sampling settings, and realized counts. Explain any skipped scenario.
+Tickets R01–R08 in [build tickets](docs/build-tickets.md) are done. The package compares median, linear regression, and KNN on uniform and group-enriched holdouts; summarizes paired MAE gains and Wasserstein differences; and returns a plain-language `compare` report with replay settings. The [worked notebook](examples/imputation-decisions.ipynb) demonstrates a masking reversal and a three-way tie.
 
-**Milestone check.** Verify that both scenarios hide only known target values, that their total counts match, and that the stress test increases the intended group’s share across trials. The report should describe this as an analyst-specified assumption about real gaps.
+## Release milestones
 
-## 3. Quantify the case for leaving the median
+### 5. Pluggable simple baselines
 
-For each candidate and trial, calculate **paired gain = baseline mean absolute error (MAE) − candidate MAE**. A positive gain favors the candidate. For each scenario, report the median paired gain, the 25th and 75th percentiles of gains, the fraction of paired trials won, and the number of completed pairs out of those attempted. Keep scenarios separate so a reversal is visible.
+Make “simple” a chosen baseline, not a hard-wired median.
 
-Let the analyst set a minimum worthwhile improvement in the target’s units. When supplied, report how often the gain exceeds it. Otherwise, describe magnitude and stability and leave practical importance to the analyst. Report median Wasserstein distance by method and scenario alongside MAE. Compare each candidate with the baseline using their paired distance differences on shared trials. Show the actual fraction of target values missing to put distributional distortion in context.
+- Add a baseline selector to the trial and comparison APIs (default remains median for continuity).
+- Support **mean** and **constant** (analyst-supplied fill value) as additional simple baselines.
+- Compute paired gains and report language against the **selected** baseline (“worth it over mean,” not only “over the median”).
+- Keep sophisticated methods out of the baseline slot.
+- Preserve replay: settings record the baseline choice and constant when used.
 
-**Milestone check.** Use hand-checkable trial scores to verify the sign, ties, and threshold calculation. Include a case where a candidate wins consistently by less than the analyst’s threshold. Its recommendation should explain why keeping the median is reasonable.
+**Milestone check.** The same holdouts with baseline `median` reproduce today’s median-baseline scores. Switching the baseline to `mean` changes paired gains and can change the recommendation. A constant baseline uses the supplied value on every held-out row. Invalid baseline choices raise clear errors.
 
-## 4. Demonstrate the decision in a notebook
+### 6. Apply the decision
 
-Take one dataset from validation through both scenarios. Return the scores, settings, and plain-language recommendation from Python. Explain whether the analyst’s choice changes with the masking assumption or with a greater emphasis on preserving the distribution. If both metrics favor the same method, say so.
+Close the loop from advice to a usable column.
 
-**Release check.** A reader can name the preferred method for their objective, state its typical gain over the median in the target’s units, and identify what makes that choice more or less certain. A second example demonstrates a tie, an unstable ranking, or insufficient evidence. Rerun the examples with the recorded settings and verify identical scores.
+- Given a completed comparison (or explicit method + settings), return a copy of the frame with the target’s missing values filled.
+- Support applying the chosen baseline or a named candidate fit on all rows with observed targets.
+- Do not mutate the caller’s frame. Record enough fit details for audit (method, baseline, predictors, constants, k, seed when relevant).
+- Keep one-field scope: only the selected target is filled.
 
-## After the first release
+**Milestone check.** After `compare`, an analyst can produce a completed target column with the recommended method or force the baseline. Rows that were already observed stay unchanged. Re-running with the recorded apply settings yields the same filled values.
 
-Predictive mean matching is the first candidate for extending the method set. Evaluate it on a worked example where retaining the spread of plausible values matters to the analyst. Use that example to decide whether the extra method changes a real decision.
+### 7. Group-wise simple baselines
+
+Cover the common business default of filling within a segment.
+
+- Add group-wise **median** and **mean** baselines using an analyst-chosen grouping column (may differ from model predictors).
+- Define behavior for groups with no training observations and for missing group labels.
+- Allow the group-stress scenario and the group baseline to use the same or different columns; say so in the report.
+
+**Milestone check.** A worked example where overall median loses to regression, but segment-wise median matches or beats it, recommends keeping the simple group baseline when the threshold is not cleared.
+
+### 8. Predictive mean matching · complete
+
+PMM is a sophisticated candidate (not a baseline). Donor-pool matching uses `pmm_donors` and `seed`; skipped trials report coverage reasons.
+
+**Default-set decision.** Keep PMM in the default candidate set: Example 4 shows it can change a real apply choice when MAE favors PMM while Wasserstein favors KNN.
+
+**Milestone check.** On a documented example, PMM’s held-out predictions are donor values, paired gains replay from settings, and the report explains when PMM leads on MAE but not Wasserstein (or the reverse).
+
+### 9. Business-ready packaging
+
+Make the workflow easy to trust and adopt.
+
+- Refresh the product specification for baseline/candidate roles and apply-fill.
+- Update README and the notebook for “simple vs sophisticated,” including at least one non-median baseline example.
+- Keep CI green across supported Python versions; verify the 0.1.0 wheel and source distribution before publication.
+- Re-confirm the PyPI name before publishing.
+
+**Milestone check.** A new analyst can install, run `compare` with an explicit baseline, read the recommendation, apply the fill, and reproduce scores from returned settings without reading the source.
+
+## Explicit non-goals (for now)
+
+- Imputing many fields in one joint model as the primary workflow
+- Deep-learning imputers or a large method marketplace
+- Replacing end-to-end ML pipeline evaluation (judge those by model CV, not holdout reconstruction alone)
+- Categorical targets as the core product story
+
+## Suggested delivery order
+
+1. Milestone 5 (pluggable baselines) — unlocks the revised product question
+2. Milestone 6 (apply the decision) — makes the tool useful in day-to-day business workflows
+3. Milestone 9 docs/packaging in parallel with 5–6 as APIs stabilize
+4. Milestone 7 (group-wise baselines) — high business value, builds on 5
+5. Milestone 8 (PMM) — next sophisticated candidate, judged by whether it changes decisions
+
+Build tickets R09–R18 for these milestones are in [docs/build-tickets.md](docs/build-tickets.md).

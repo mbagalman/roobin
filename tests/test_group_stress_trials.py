@@ -42,7 +42,7 @@ def test_stress_enriches_group_with_matched_replayable_holdouts():
         assert len(set(positions)) == 4 and max(positions) < 9
         assert set(positions) >= {0, 1, 2}
         assert enriched["group_counts"] == {"inside": 3, "outside": 1}
-        assert enriched["methods"] == run_trial(data, "y", ["x"], positions)["methods"]
+        assert enriched["methods"] == run_trial(data, "y", ["x"], positions, seed=44)["methods"]
 
 
 @pytest.mark.parametrize("groups, count, reason", [

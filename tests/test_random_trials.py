@@ -23,9 +23,11 @@ def test_seed_replays_scores_and_all_methods_share_the_positional_holdout():
         assert trial["n_train"] == 5
         truth = data["y"].iloc[positions].to_numpy()
         assert np.isfinite(truth).all()
-        replay = run_trial(data, "y", ["x"], positions, k=2)
+        replay = run_trial(data, "y", ["x"], positions, k=2, seed=123)
         assert replay["methods"] == trial["methods"]
         for method in trial["methods"].values():
+            if method["status"] != "completed":
+                continue
             assert method["mae"] == pytest.approx(np.abs(truth - method["predictions"]).mean())
     pd.testing.assert_frame_equal(data, original)
 
