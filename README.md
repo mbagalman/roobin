@@ -11,16 +11,16 @@ The [worked notebook](https://github.com/mbagalman/roobin/blob/v0.1.0/examples/i
 
 ## Installation
 
-Use Python 3.10 or newer. Install the tagged version directly from GitHub with Git installed.
-
-```sh
-python -m pip install "git+https://github.com/mbagalman/roobin.git@v0.1.0"
-```
-
-Once available on PyPI, install with pip.
+Use Python 3.10 or newer. Install from [PyPI](https://pypi.org/project/roobin/) with pip.
 
 ```sh
 python -m pip install roobin
+```
+
+To install the tagged version directly from GitHub instead, you need Git installed.
+
+```sh
+python -m pip install "git+https://github.com/mbagalman/roobin.git@v0.1.0"
 ```
 
 ## Decide: compare against a simple baseline
