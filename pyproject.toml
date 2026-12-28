@@ -4,11 +4,18 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "roobin"
-version = "0.1.0"
+version = "0.1.1"
 description = "Compare numeric imputation methods on uniform and group-enriched holdouts"
 keywords = ["imputation", "missing data", "pandas"]
 classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Science/Research",
     "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
     "Topic :: Scientific/Engineering :: Information Analysis",
     "Operating System :: OS Independent",
 ]
@@ -23,7 +30,8 @@ dependencies = ["numpy>=1.22", "pandas", "scipy", "scikit-learn>=1.2"]
 Repository = "https://github.com/mbagalman/roobin"
 Documentation = "https://github.com/mbagalman/roobin#readme"
 Issues = "https://github.com/mbagalman/roobin/issues"
-Examples = "https://github.com/mbagalman/roobin/blob/v0.1.0/examples/imputation-decisions.ipynb"
+Changelog = "https://github.com/mbagalman/roobin/blob/main/CHANGELOG.md"
+Examples = "https://github.com/mbagalman/roobin/blob/v0.1.1/examples/imputation-decisions.ipynb"
 
 [project.optional-dependencies]
 dev = ["pytest>=7"]
