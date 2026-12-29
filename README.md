@@ -2,8 +2,8 @@
 
 roobin helps you decide, for **one numeric column**, whether a sophisticated imputation method is worth the effort over a **simple baseline**.
 
-**Baselines (simple):** `median` (default), `mean`, `constant`, `group_median`, `group_mean`<br>
-**Candidates (sophisticated):** `linear_regression`, `knn`, `pmm` (predictive mean matching)
+- **Baselines (simple):** `median` (default), `mean`, `constant`, `group_median`, `group_mean`
+- **Candidates (sophisticated):** `linear_regression`, `knn`, `pmm` (predictive mean matching)
 
 It hides observed values on purpose, scores every method on the same holdouts, reports paired gains in your target’s units (plus Wasserstein distance), and can **apply** the method you choose to a copy of your data.
 
@@ -43,11 +43,22 @@ result = compare(
 print(result["report"])
 ```
 
-Omit the group arguments for uniform masking alone. Set `baseline="mean"` (or another simple method) when that is your current practice. For `constant`, pass `constant=...`. For group-wise baselines, pass `baseline_group_col=` (independent of stress-test `group_col`).
+Omit the group arguments (`group_col`, `group_value`, `n_group_hidden`) for uniform masking alone. Set `baseline="mean"` (or another simple method) when that is your current practice. For `constant`, pass `constant=...`. For group-wise baselines, pass `baseline_group_col=...` (independent of stress-test `group_col`).
 
-The threshold is the smallest MAE improvement you consider worthwhile, in target units. Without one, the report describes gain and variability and leaves that call to you.
+Defaults for candidates are `k=5` (KNN neighbors) and `pmm_donors=5` (PMM donor pool size). Predictive mean matching (`pmm`) fits linear regression on training rows, finds the `pmm_donors` closest training predictions for each held-out row, and draws one observed donor target using `seed`.
 
-Within each scenario, the report ranks methods by typical paired gain over the **chosen baseline**, for MAE and Wasserstein. Rankings include methods that covered every trial. Inspect `result["scenarios"]`, `result["summary"]`, and `result["suitability"]` for detail. Replay with `compare(survey, **result["settings"])`.
+The `threshold` is the smallest MAE improvement you consider worthwhile, in target units. Without one, the report describes gain and variability and leaves that call to you.
+
+Within each scenario, the report ranks methods by typical paired gain over the **chosen baseline**, for MAE and Wasserstein distance. Rankings include methods that covered every trial.
+
+`compare` returns a dictionary with:
+
+- `report`: plain-language summary and recommendation
+- `rankings`: per-scenario method rankings for MAE and Wasserstein distance
+- `summary`: paired gain medians, quartiles, win rates, threshold rates, and Wasserstein summaries
+- `scenarios`: raw trial-level results for `uniform_random` (and `group_stress`, when configured)
+- `suitability`: target counts, missingness rate, predictor checks, and method eligibility
+- `settings`: replayable configuration (`compare(survey, **result["settings"])`)
 
 ### Non-median baseline example
 
@@ -79,13 +90,25 @@ filled = apply_imputation(survey, method=result["settings"]["baseline"], setting
 completed = filled["data"]
 ```
 
-`apply_imputation` returns a copy with only missing target values filled, plus audit metadata. Observed values and other columns stay unchanged.
+`apply_imputation` returns a dictionary containing `data` (a copy of your DataFrame with only missing target values filled; observed values and other columns stay unchanged) alongside audit fields such as `method`, `n_filled`, `n_missing`, `predictors_used`, `excluded_predictors`, `n_group_fallback`, and `fill_value` (for baselines).
 
 Fitting and prediction use floating-point arithmetic. If an integer target contains values outside the range from −2⁵³ to 2⁵³ and has gaps to fill, the result uses an `object` column to preserve the original integers alongside floating-point predictions.
 
-## Try a fixed trial
+## Data rules and scope
 
-For a single explicit holdout, use the lower-level trial API below.
+- **One numeric target at a time.** Conclusions apply to simulated holdouts of observed values; existing gaps remain unknown.
+- **Numeric predictors, categorical grouping.** Columns in `predictor_cols` must be numeric (non-numeric, infinite, or constant-in-training predictors are excluded with reasons). Grouping columns (`group_col` and `baseline_group_col`) can be categorical or numeric.
+- **Missing group labels.** For `group_median` and `group_mean` (`baseline_group_col`), missing group labels form their own group, and any group with no training rows falls back to the overall training statistic (counted in `n_group_fallback`). For group-enriched stress tests (`group_col`), missing group labels count as outside the selected group.
+- **Training-only preprocessing.** Inside each trial and during `apply_imputation`, predictor gaps are filled using training medians and KNN inputs are standardized using the filled training rows.
+- **Validation.** Invalid targets raise `ValueError`. With fewer than two observed target values, comparison and suitability functions return `insufficient_data`, since a holdout needs at least one training row and one scoring row.
+
+## Lower-level API
+
+Most workflows only need `compare` and `apply_imputation`. The building blocks below are available if you want custom holdouts, direct access to trial loops, or standalone suitability checks.
+
+### Fixed trial (`run_trial`)
+
+For a single explicit holdout, pass zero-based row positions to `run_trial`:
 
 ```python
 import pandas as pd
@@ -97,7 +120,9 @@ print(result["methods"]["knn"])
 print(result["methods"]["pmm"])
 ```
 
-## Repeat the comparison with a seed
+Completed candidates report MAE and paired gain (baseline MAE minus candidate MAE).
+
+### Repeated random trials (`run_random_trials`)
 
 ```python
 from roobin import run_random_trials
@@ -109,7 +134,7 @@ print(first["trial_id"], first["hidden_positions"], first["methods"]["median"]["
 
 Each trial draws a fresh uniform sample of observed row positions and uses it for the baseline and every candidate. Positions are zero-based offsets in the original row order. Reuse `report["settings"]` with the same data to reproduce the run. If the requested count would leave no training rows, the report returns `insufficient_data`, a reason, and an empty trial list.
 
-## Stress-test a group where gaps seem plausible
+### Group-enriched stress trials (`run_group_stress_trials`)
 
 ```python
 import pandas as pd
@@ -127,9 +152,9 @@ comparison = run_group_stress_trials(
 print(comparison["group_stress"]["trials"][0]["group_counts"])
 ```
 
-Both scenarios hide three observed incomes per trial. The stress scenario hides exactly two among the self-employed, who account for two of the seven observed incomes. Employment status defines the scenario independently of the model predictors and of any `baseline_group_col`. Missing group labels count as outside. If the requested allocation exceeds either side’s capacity or fails to increase the group’s share, the report explains the skipped stress scenario and retains the uniform trials.
+Both scenarios hide three observed incomes per trial. The stress scenario hides exactly two among the self-employed, who account for two of the seven observed incomes. Employment status defines the scenario independently of the model predictors and of any `baseline_group_col`. If the requested allocation exceeds either side’s capacity or fails to increase the group’s share, the report explains the skipped stress scenario and retains the uniform trials.
 
-## Summarize the paired differences
+### Summarize paired differences (`summarize_trials`)
 
 ```python
 from roobin import summarize_trials
@@ -146,7 +171,7 @@ Use either a uniform run or the combined stress-test report. A gain of 2 means t
 
 Each scenario includes median Wasserstein distances for individual methods and the median baseline-minus-candidate distance on shared completed trials. Smaller distance means the predictions more closely match the distribution of the hidden values. Check the coverage alongside each score. Unavailable statistics return `None`.
 
-## Check suitability before choosing a split
+### Check suitability (`assess_suitability`)
 
 ```python
 from roobin import assess_suitability
@@ -158,13 +183,9 @@ print(report["eligible_predictors"], report["methods"])
 
 The report counts observed and missing targets and explains each predictor exclusion. A usable numeric predictor also has a count and fraction available on rows where the target is missing. That fraction is `None` when there are no target gaps. Pass the trial’s `k` (and optionally `pmm_donors`) to check candidate eligibility before choosing a split. The trial checks eligibility again on the actual training rows.
 
-`run_trial` fills predictor gaps using training medians and standardizes KNN inputs using the filled training rows. Completed candidates report MAE and paired gain (baseline MAE minus candidate MAE). The original one-predictor `run_fixed_trial` helper retains its median-vs-regression format.
-
-Invalid targets raise `ValueError`. With fewer than two observed target values the report returns `insufficient_data`, since a holdout needs both a training row and a scoring row.
-
 ## Working from source
 
-Download and extract the [0.1.1 source archive](https://github.com/mbagalman/roobin/archive/refs/tags/v0.1.1.zip) or clone the [repository](https://github.com/mbagalman/roobin). The repository includes the worked notebook, tests, [product specification](https://github.com/mbagalman/roobin/blob/main/docs/product-specification.md) and [roadmap](https://github.com/mbagalman/roobin/blob/main/ROADMAP.md).
+Download and extract the [0.1.1 source archive](https://github.com/mbagalman/roobin/archive/refs/tags/v0.1.1.zip) or clone the [repository](https://github.com/mbagalman/roobin). The repository includes the worked notebook, tests, and [changelog](https://github.com/mbagalman/roobin/blob/main/CHANGELOG.md).
 
 From the source directory in an active virtual environment, install an editable copy and run the tests.
 

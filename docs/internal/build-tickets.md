@@ -1,6 +1,6 @@
 # roobin build tickets
 
-R01 through R08 are complete (first release). R09 onward implements the next milestones in the [roadmap](../ROADMAP.md). The [product specification](product-specification.md) still describes the first release until R17 refreshes it.
+R01 through R18 are complete (through v0.1.1). See the [roadmap](ROADMAP.md) and [product specification](product-specification.md).
 
 **Product question.** For one numeric field: given a **simple baseline**, is a **sophisticated candidate** worth the extra effort? Baselines and candidates stay in separate roles.
 
@@ -66,7 +66,7 @@ Retire the legacy validator in R07. Route suitability reporting through R02, rem
 
 ### R08 · Deliver the worked examples
 
-**Complete.** The [worked notebook](../examples/imputation-decisions.ipynb) compares all three methods under uniform and group-based masking, then demonstrates a three-way tie. Both examples use the public comparison API and replay from their recorded settings.
+**Complete.** The [worked notebook](../../examples/imputation-decisions.ipynb) compares all three methods under uniform and group-based masking, then demonstrates a three-way tie. Both examples use the public comparison API and replay from their recorded settings.
 
 **Done when** rerunning from a fresh notebook kernel with the recorded settings reproduces the scores. A reader can identify the preferred method for their objective, its typical gain in target units, and a condition that would change their confidence in that choice.
 
@@ -134,7 +134,7 @@ Retire the legacy validator in R07. Route suitability reporting through R02, rem
 
 ### R16 · Evaluate whether PMM changes real decisions
 
-**Complete.** Notebook Example 4 and `tests/test_pmm_example.py` show MAE favoring PMM while Wasserstein favors KNN; with threshold 0.5 the report recommends PMM for point accuracy. **Decision:** keep PMM in the default candidate set—recorded in `ROADMAP.md` and `docs/product-specification.md`.
+**Complete.** Notebook Example 4 and `tests/test_pmm_example.py` show MAE favoring PMM while Wasserstein favors KNN; with threshold 0.5 the report recommends PMM for point accuracy. **Decision:** keep PMM in the default candidate set—recorded in `docs/internal/ROADMAP.md` and `docs/internal/product-specification.md`.
 
 **Depends on R15.**
 
@@ -144,7 +144,7 @@ Retire the legacy validator in R07. Route suitability reporting through R02, rem
 
 ### R17 · Refresh specification and user docs for baseline/candidate roles
 
-**Complete.** `docs/product-specification.md`, README, and the notebook intro state the product question (simple baseline vs sophisticated candidates; one field; decide then apply). README includes a non-median (`group_median`) example and an apply example. Terminology uses baseline/candidate consistently.
+**Complete.** `docs/internal/product-specification.md`, README, and the notebook intro state the product question (simple baseline vs sophisticated candidates; one field; decide then apply). README includes a non-median (`group_median`) example and an apply example. Terminology uses baseline/candidate consistently.
 
 **Depends on R10 and R12.** Incorporate R13–R16 examples when those tickets are done; otherwise document only what has shipped.
 
@@ -152,7 +152,7 @@ Retire the legacy validator in R07. Route suitability reporting through R02, rem
 
 ### R18 · Cut an adoptable release
 
-**Prepared for 0.1.0.** Before publication, confirm the Windows and Linux CI results, check the PyPI name again, and verify the distribution files against the release commit. Publication is pending.
+**Complete.** Published to PyPI (`0.1.0` and `0.1.1`).
 
 **Depends on R17** for docs accuracy at release time.
 

@@ -2,7 +2,7 @@
 
 Product specification · Current shipped scope
 
-The working name is **roobin**, a nod to statistician Don Rubin and his work on multiple imputation. Confirm PyPI name availability again before publishing.
+The package name is **roobin**, a nod to statistician Don Rubin and his work on multiple imputation.
 
 ## Product question
 
@@ -49,4 +49,4 @@ Rerunning each example from recorded settings reproduces scores. An analyst can 
 - **One field.** Joint multi-column imputation is out of scope for this product line.
 - **Not ML pipeline CV.** Downstream predictive models should still be judged by model cross-validation when that is the real objective.
 
-The [development roadmap](../ROADMAP.md) and [build tickets](build-tickets.md) track milestones and implementation order.
+The [development roadmap](ROADMAP.md) and [build tickets](build-tickets.md) track milestones and implementation order.

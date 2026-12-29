@@ -6,7 +6,7 @@ Help a business data scientist decide, for **one numeric field at a time**:
 
 > Given my **simple** imputation approach, is a **more complicated** method worth the extra effort?
 
-Conclusions apply to simulated holdouts of observed values. Existing gaps remain unknown. The [product specification](docs/product-specification.md) defines the current product question and shipped scope; this roadmap tracks milestones.
+Conclusions apply to simulated holdouts of observed values. Existing gaps remain unknown. The [product specification](product-specification.md) defines the current product question and shipped scope; this roadmap tracks milestones.
 
 **Roles stay asymmetric.** Simple methods are baselines. Sophisticated methods are candidates scored as paired gains against the chosen baseline. Do not turn the tool into an all-vs-all method zoo.
 
@@ -17,7 +17,7 @@ Conclusions apply to simulated holdouts of observed values. Existing gaps remain
 
 ## Initial comparison workflow · complete
 
-Tickets R01–R08 in [build tickets](docs/build-tickets.md) are done. The package compares median, linear regression, and KNN on uniform and group-enriched holdouts; summarizes paired MAE gains and Wasserstein differences; and returns a plain-language `compare` report with replay settings. The [worked notebook](examples/imputation-decisions.ipynb) demonstrates a masking reversal and a three-way tie.
+Tickets R01–R08 in [build tickets](build-tickets.md) are done. The package compares median, linear regression, and KNN on uniform and group-enriched holdouts; summarizes paired MAE gains and Wasserstein differences; and returns a plain-language `compare` report with replay settings. The [worked notebook](../../examples/imputation-decisions.ipynb) demonstrates a masking reversal and a three-way tie.
 
 ## Release milestones
 
@@ -88,4 +88,4 @@ Make the workflow easy to trust and adopt.
 4. Milestone 7 (group-wise baselines) — high business value, builds on 5
 5. Milestone 8 (PMM) — next sophisticated candidate, judged by whether it changes decisions
 
-Build tickets R09–R18 for these milestones are in [docs/build-tickets.md](docs/build-tickets.md).
+Build tickets R09–R18 for these milestones are in [build-tickets.md](build-tickets.md).
